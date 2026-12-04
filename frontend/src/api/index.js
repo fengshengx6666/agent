@@ -34,6 +34,7 @@ async function req(path, options = {}) {
       // 全局 401 拦截：清除登录态 → 弹出登录弹窗
       localStorage.removeItem('xxy_token')
       localStorage.removeItem('xxy_user')
+      import('@/store/auth').then(({ useAuthStore }) => useAuthStore().logout()).catch(() => {})
       triggerLogin()
       return { ok: false, message: data.message || '未登录', unauthorized: true }
     }
@@ -58,7 +59,10 @@ export const api = {
   /* V2 RBAC：用户管理 */
   users: () => req('/users'),
   setUserRole: (id, role) => req(`/users/${id}/role`, { method: 'POST', body: { role } }),
-  toggleUserDisable: (id) => req(`/users/${id}/disable`, { method: 'POST' })
+  toggleUserDisable: (id) => req(`/users/${id}/disable`, { method: 'POST' }),
+  /* FR-06：讲师我的课程（owner-scoped） */
+  createCourse: (payload) => req('/courses', { method: 'POST', body: payload }),
+  updateCourse: (id, payload) => req(`/courses/${id}`, { method: 'POST', body: payload })
 }
 
 /**
@@ -85,6 +89,13 @@ export function streamChat({ question, conversationId, user, signal }, onEvent) 
         signal: combined.signal
       })
       if (!res.ok || !res.body) {
+        if (res.status === 401) {
+          localStorage.removeItem('xxy_token')
+          localStorage.removeItem('xxy_user')
+          import('@/store/auth').then(({ useAuthStore }) => useAuthStore().logout()).catch(() => {})
+          triggerLogin()
+          throw new Error('登录已失效，请重新登录')
+        }
         const err = await res.json().catch(() => ({}))
         throw new Error(err.message || `HTTP ${res.status}`)
       }

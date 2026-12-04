@@ -1,15 +1,55 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
 import { useChatStore } from '@/store/chat'
 import { courses } from '@/data/mock'
 import { useToast } from '@/utils/toast'
+import { api } from '@/api'
 
 const router = useRouter()
 const auth = useAuthStore()
 const chat = useChatStore()
 const toast = useToast()
+
+/* FR-06：讲师「我的课程」（owner-scoped） */
+const myCourses = ref([])
+const myCoursesLoaded = ref(false)
+
+onMounted(async () => {
+  if (!auth.isLecturer) return
+  const data = await api.courses().catch(() => ({ offline: true }))
+  if (!data.offline && Array.isArray(data.courses)) {
+    myCourses.value = data.courses.filter((c) => c.authorId)
+    myCoursesLoaded.value = true
+  }
+})
+
+async function createMyCourse() {
+  const title = prompt('新课程名称：')
+  if (!title?.trim()) return
+  const data = await api.createCourse({ title: title.trim(), category: '未分类' }).catch((e) => ({ ok: false, message: e.message }))
+  if (data.ok) {
+    myCourses.value.push(data.course)
+    toast.show(`课程「${title.trim()}」已创建（自动归属你）`)
+  } else if (data.offline) {
+    toast.show('离线模式：后端未启动，无法创建课程')
+  } else {
+    toast.show(data.message || '创建失败')
+  }
+}
+
+async function editMyCourse(c) {
+  const title = prompt('修改课程名称：', c.title)
+  if (!title?.trim() || title === c.title) return
+  const data = await api.updateCourse(c.id, { title: title.trim() }).catch((e) => ({ ok: false, message: e.message }))
+  if (data.ok) {
+    c.title = title.trim()
+    toast.show('课程已更新')
+  } else {
+    toast.show(data.message || '更新失败')
+  }
+}
 
 const stats = computed(() =>
   auth.isLogin
@@ -59,6 +99,24 @@ function courseClick(cid) {
           <button class="quick" @click="openPanel">💬 快速提问<small>嵌入式面板即时回答</small></button>
           <button class="quick" @click="openCommunity">🏘️ 问答社区<small>和学员一起讨论</small></button>
         </div>
+      </div>
+
+      <!-- FR-06：讲师自主管理「我的课程」（owner-scoped） -->
+      <div v-if="auth.isLecturer" class="card lecturer-card">
+        <div class="card-head">
+          <h2>🎓 我的课程 <span class="sub">{{ myCoursesLoaded ? `共 ${myCourses.length} 门` : '' }}</span></h2>
+          <button class="btn-ghost small" @click="createMyCourse">＋ 创建课程</button>
+        </div>
+        <div v-if="myCourses.length" class="my-course-list">
+          <div v-for="c in myCourses" :key="c.id" class="my-course">
+            <div class="mc-info">
+              <b>{{ c.emoji }} {{ c.short || c.title }}</b>
+              <small>{{ c.category }} · {{ c.lessons }} 课时</small>
+            </div>
+            <button class="mini" @click="editMyCourse(c)">编辑</button>
+          </div>
+        </div>
+        <p v-else class="sub empty">还没有创建课程，点击右上角「＋ 创建课程」开始</p>
       </div>
 
       <div class="card courses-card">
@@ -133,7 +191,25 @@ function courseClick(cid) {
 
 @media (max-width: 860px) {
   .home-grid { grid-template-columns: 1fr; }
-  .stat-card, .courses-card { grid-row: auto; grid-column: auto; }
+  .stat-card, .courses-card, .lecturer-card { grid-row: auto; grid-column: auto; }
   .course-grid { grid-template-columns: 1fr; }
 }
+
+/* FR-06：讲师我的课程 */
+.lecturer-card { grid-column: 2; }
+.lecturer-card .card-head h2 { font-size: 16px; color: var(--ink); }
+.lecturer-card .card-head { margin-bottom: 10px; }
+.my-course-list { display: flex; flex-direction: column; gap: 8px; }
+.my-course {
+  display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+}
+.my-course b { font-size: 13.5px; }
+.my-course small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.my-course .mini {
+  border: 1px solid var(--line); background: #fff; border-radius: 8px;
+  font-size: 12px; padding: 5px 12px; cursor: pointer; font-weight: 600;
+}
+.my-course .mini:hover { border-color: var(--brand); color: var(--brand); }
+.empty { color: var(--muted); font-size: 12px; }
 </style>

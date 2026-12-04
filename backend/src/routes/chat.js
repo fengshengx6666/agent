@@ -1,10 +1,11 @@
 import { Router } from 'express'
 import { difyChat } from '../services/dify.js'
+import { requireAuth } from '../middleware/auth.js'
 
 const router = Router()
 
 /**
- * POST /api/chat/stream  — SSE 流式对话（需求 3.6）
+ * POST /api/chat/stream  — SSE 流式对话（需求 3.6，V2 RBAC：需登录）
  * body: { question, conversationId?, user?, sessionId? }
  *
  * SSE 事件：
@@ -13,8 +14,8 @@ const router = Router()
  *   event: done   {"content":"完整文本","conversationId","finish"}
  *   event: error  {"message"}
  */
-router.post('/stream', async (req, res) => {
-  const { question, conversationId, user = 'xxy-user', sessionId } = req.body || {}
+router.post('/stream', requireAuth, async (req, res) => {
+  const { question, conversationId, user = req.user?.nickname || 'xxy-user', sessionId } = req.body || {}
   if (!question || !String(question).trim()) {
     return res.status(400).json({ ok: false, message: 'question 不能为空' })
   }

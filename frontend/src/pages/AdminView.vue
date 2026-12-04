@@ -42,8 +42,13 @@ async function setFlag(id, status) {
   flags[id] = status
   chat.setCourseFlag(id, status) // 聊天中的课程卡片实时联动
   if (backendOnline.value) {
-    const res = await api.setCourseFlag(id, status).catch(() => ({ offline: true }))
-    if (res.offline) backendOnline.value = false
+    try {
+      const res = await api.setCourseFlag(id, status)
+      if (res.ok === false) toast.show(res.message || '操作失败')
+    } catch (e) {
+      if (e.message !== 'Failed to fetch') toast.show(e.message || '操作失败（后端在线）')
+      else backendOnline.value = false
+    }
   }
   const c = courses.value.find((x) => x.id === id)
   const label =

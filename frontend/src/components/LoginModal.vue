@@ -59,13 +59,14 @@ async function doPwd() {
   busy.value = true
   const data = await api.login({ username: acc.value, password: pwd.value })
   if (data.offline || data.ok) {
-    auth.login({ username: acc.value, nickname: acc.value, role: '学员' }, data.token || 'mock-jwt-token')
+    const user = data.user || { username: acc.value, nickname: acc.value, role: '学员' }
+    auth.login(user, data.token || 'mock-jwt-token')
   } else {
     toast.show(data.message || '登录失败')
     busy.value = false
     return
   }
-  toast.show('登录成功')
+  toast.show('登录成功，当前角色：' + auth.user.role)
   close()
 }
 
@@ -74,7 +75,8 @@ async function doWx() {
   await new Promise((r) => setTimeout(r, 400))
   const data = await api.login({ wechat: true })
   if (data.offline || data.ok) {
-    auth.login({ nickname: '微信用户', role: '学员' }, data.token || 'mock-jwt-token')
+    const user = data.user || { nickname: '微信用户', role: '学员' }
+    auth.login(user, data.token || 'mock-jwt-token')
   }
   toast.show('微信扫码登录成功')
   close()

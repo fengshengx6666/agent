@@ -1,15 +1,16 @@
 import { Router } from 'express'
 import { state } from '../services/state.js'
+import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.js'
 
 const router = Router()
 
-// GET /api/review  待审核内容列表
-router.get('/', (req, res) => {
+// GET /api/review  待审核内容列表（管理员专属）
+router.get('/', requireAuth, requireRole('管理员'), (req, res) => {
   res.json({ ok: true, items: state.reviewItems })
 })
 
-// POST /api/review/:id/decision  通过 / 驳回  body: { pass: boolean }
-router.post('/:id/decision', (req, res) => {
+// POST /api/review/:id/decision  通过 / 驳回（管理员专属） body: { pass: boolean }
+router.post('/:id/decision', requireAuth, requireRole('管理员'), (req, res) => {
   const item = state.reviewItems.find((x) => x.id === Number(req.params.id))
   if (!item) return res.status(404).json({ ok: false, message: '条目不存在' })
   if (item.status !== '待审核') {

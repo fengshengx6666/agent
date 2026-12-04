@@ -1,4 +1,11 @@
-/** 课程 & 知识库 & 审核 种子数据（与前端 mock 保持一致） */
+/** 课程 & 知识库 & 审核 & 用户 种子数据（与前端 mock 保持一致） */
+
+export const users = [
+  { id: 1, nickname: '小明', username: 'xiaoming', phone: '13800008888', role: '学员', disabled: false, createdAt: '2026-11-01' },
+  { id: 2, nickname: '王老师', username: 'wanglaoshi', phone: '13900001234', role: '讲师', disabled: false, createdAt: '2026-11-15' },
+  { id: 3, nickname: '运营小美', username: 'admin', phone: '13700005678', role: '管理员', disabled: false, createdAt: '2026-10-20' },
+  { id: 4, nickname: '测试用户', username: 'testuser', phone: '13600000000', role: '学员', disabled: true, createdAt: '2026-11-28' }
+]
 
 export const courses = [
   { id: 1, title: 'React 18 深入实战：从组件设计到工程化', short: 'React 18 深入实战', category: '前端', emoji: '⚛️', gradient: 'linear-gradient(135deg,#667eea,#764ba2)', progress: 72, lessons: 48, level: '中级', price: 199, free: false },
