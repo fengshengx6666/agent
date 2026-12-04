@@ -2,7 +2,24 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Commands
+## Workflow
+
+### 产物审核流程
+
+任何文档（PRD、计划书、设计文档等）生成后必须执行两轮审核：
+
+1. **AI 自审**：生成后立即进行自动化复核，检查内容完整性、逻辑一致性、与已有代码/架构的兼容性。自审结果记录在文档的「自审记录」章节中。
+2. **用户审核**：AI 自审通过后，将文档呈现给用户。**必须等待用户明确回复"通过"或确认后方可进入下一阶段**（开发实现或提交）。
+
+### 会话产物提交流程
+
+每次会话结束时，所有属于本项目的产物（文档、代码、配置等）必须：
+
+1. **提交到本地 Git 仓库**：`git add -A && git commit -m "<描述性提交信息>"`
+2. **Push 到远程仓库**：`git push origin master`
+3. 远程仓库地址：`https://github.com/fengshengx6666/agent.git`
+
+会话结束前检查 `git status`，确认无遗漏的未提交文件。
 
 ```bash
 # 后端（端口 3001）
