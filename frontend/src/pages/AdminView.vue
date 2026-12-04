@@ -14,7 +14,8 @@ const activeTab = ref('courses')
 const tabs = [
   { key: 'courses', label: '📚 课程管理' },
   { key: 'kb', label: '📖 知识库管理（Dify）' },
-  { key: 'review', label: '✅ 内容审核' }
+  { key: 'review', label: '✅ 内容审核' },
+  { key: 'users', label: '👥 用户管理' }
 ]
 
 /* ------- 4.1 课程管理（上下架，联动聊天卡片） ------- */
@@ -119,10 +120,47 @@ async function decide(id, pass) {
   toast.show(`已${pass ? '通过' : '驳回'}「${r.title}」`)
 }
 
+/* ------- 4.4 用户管理（RBAC：管理员分配角色/禁用用户） ------- */
+const users = ref([])
+
+async function loadUsers() {
+  const data = await api.users().catch(() => ({ offline: true }))
+  if (!data.offline && data.users) {
+    users.value = data.users
+  } else {
+    // 离线 Mock 用户数据
+    users.value = [
+      { id: 1, nickname: '小明', phone: '138****8888', role: '学员', disabled: false, createdAt: '2026-11-01' },
+      { id: 2, nickname: '王老师', phone: '139****1234', role: '讲师', disabled: false, createdAt: '2026-11-15' },
+      { id: 3, nickname: '运营小美', phone: '137****5678', role: '管理员', disabled: false, createdAt: '2026-10-20' },
+      { id: 4, nickname: '测试用户', phone: '136****0000', role: '学员', disabled: true, createdAt: '2026-11-28' }
+    ]
+  }
+}
+
+async function changeRole(id, newRole) {
+  const data = await api.setUserRole(id, newRole).catch(() => ({ offline: true }))
+  if (data.offline) {
+    const u = users.value.find(x => x.id === id)
+    if (u) u.role = newRole
+  } else if (data.ok) {
+    const u = users.value.find(x => x.id === id)
+    if (u) u.role = newRole
+  }
+  toast.show(`用户角色已更新为「${newRole}」`)
+}
+
+async function toggleDisable(id) {
+  const data = await api.toggleUserDisable(id).catch(() => ({ offline: true }))
+  const u = users.value.find(x => x.id === id)
+  if (u) { u.disabled = !u.disabled; toast.show(u.disabled ? '用户已禁用' : '用户已启用') }
+}
+
 onMounted(() => {
   loadCourses()
   loadKb()
   loadReview()
+  loadUsers()
 })
 
 const pillClass = (status) =>
@@ -137,7 +175,7 @@ const pillClass = (status) =>
         <div class="gate-icon">🔒</div>
         <h3>需要管理员权限</h3>
         <p class="hint">
-          {{ auth.isLogin ? '当前角色：' + auth.user.role + '（点击右上角 ⇄ 可切到管理员视角演示）' : '请先登录（手机 / 账号 / 微信扫码）后使用管理后台' }}
+          {{ auth.isLogin ? '当前角色：' + auth.user.role + '（需要管理员权限才能访问管理后台）' : '请先登录（手机 / 账号 / 微信扫码）后使用管理后台' }}
         </p>
       </div>
     </div>
@@ -240,6 +278,33 @@ const pillClass = (status) =>
           </tbody>
         </table>
       </div>
+
+      <!-- 4.4 用户管理（RBAC：管理员分配角色/禁用用户） -->
+      <div v-show="activeTab === 'users'" class="card">
+        <h3>用户管理 <span class="sub">角色分配 + 禁启用</span></h3>
+        <table class="table">
+          <thead>
+            <tr><th>昵称</th><th>手机号</th><th>角色</th><th>状态</th><th>注册时间</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="u in users" :key="u.id">
+              <td><b>{{ u.nickname }}</b></td>
+              <td>{{ u.phone || '—' }}</td>
+              <td>
+                <select :value="u.role" @change="changeRole(u.id, ($event.target).value)" class="role-dropdown">
+                  <option value="学员">学员</option>
+                  <option value="讲师">讲师</option>
+                  <option value="管理员">管理员</option>
+                </select>
+              </td>
+              <td><span class="pill" :class="u.disabled ? 'p-off' : 'p-on'">{{ u.disabled ? '已禁用' : '正常' }}</span></td>
+              <td class="sub">{{ u.createdAt }}</td>
+              <td><button class="mini" :class="{ danger: !u.disabled }" @click="toggleDisable(u.id)">{{ u.disabled ? '启用' : '禁用' }}</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="sub note">被禁用的用户登录时将提示"账号已被禁用"；角色变更需重新登录生效。</p>
+      </div>
     </div>
   </div>
 </template>
@@ -279,4 +344,8 @@ const pillClass = (status) =>
 .mini.danger:hover { border-color: var(--red); color: var(--red); }
 .mini:disabled { opacity: .5; cursor: not-allowed; }
 .row-ops { white-space: nowrap; }
+.role-dropdown {
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 4px 8px; font-size: 12px; font-family: inherit; background: #fff;
+}
 </style>

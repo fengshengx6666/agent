@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
 import { useChatStore } from '@/store/chat'
@@ -40,10 +40,12 @@ function openLogin() {
   loginVisible.value = true
 }
 
-function switchRole() {
-  auth.switchRole()
-  toast.show(`已切换为「${auth.user.role}」视角（演示）`)
+/** V2 RBAC：全局登录弹窗事件（路由守卫 401 / API 拦截触发） */
+function onOpenLogin() {
+  loginVisible.value = true
 }
+onMounted(() => window.addEventListener('xxy:open-login', onOpenLogin))
+onBeforeUnmount(() => window.removeEventListener('xxy:open-login', onOpenLogin))
 </script>
 
 <template>
@@ -64,13 +66,10 @@ function switchRole() {
     </div>
     <div class="topbar-right">
       <button class="btn-ghost" @click="newChat">＋ 新对话</button>
-      <!-- 1.3 个人中心 + 1.4 角色权限 -->
+      <!-- 1.3 个人中心（角色来源 = JWT，前端不可切换） -->
       <div v-if="auth.isLogin" class="avatar-box">
         <div class="avatar">{{ auth.user.nickname[0] }}</div>
-        <div class="role-select">
-          <span class="role-tag">{{ auth.user.role }}</span>
-          <button class="role-swap" title="演示：切换角色" @click="switchRole">⇄</button>
-        </div>
+        <span class="role-tag">{{ auth.user.role }}</span>
       </div>
       <button v-else class="btn-ghost" @click="openLogin">登录 / 注册</button>
     </div>

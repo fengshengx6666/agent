@@ -34,15 +34,14 @@ async function doPhone() {
   busy.value = true
   const data = await api.login({ phone: phone.value || '13800000000', code: code.value })
   if (data.offline) {
-    // 后端离线 → 本地演示逻辑
     if (code.value !== '123456') {
       toast.show('验证码不正确（演示固定为 123456）')
       busy.value = false
       return
     }
-    auth.login({ phone: phone.value || '138****0000', role: '学员' })
+    auth.login({ phone: phone.value || '138****0000', role: '学员' }, 'mock-jwt-token')
   } else if (data.ok) {
-    auth.login(data.user)
+    auth.login(data.user, data.token)
   } else {
     toast.show(data.message || '登录失败')
     busy.value = false
@@ -60,7 +59,7 @@ async function doPwd() {
   busy.value = true
   const data = await api.login({ username: acc.value, password: pwd.value })
   if (data.offline || data.ok) {
-    auth.login({ username: acc.value, nickname: acc.value, role: '学员' })
+    auth.login({ username: acc.value, nickname: acc.value, role: '学员' }, data.token || 'mock-jwt-token')
   } else {
     toast.show(data.message || '登录失败')
     busy.value = false
@@ -75,7 +74,7 @@ async function doWx() {
   await new Promise((r) => setTimeout(r, 400))
   const data = await api.login({ wechat: true })
   if (data.offline || data.ok) {
-    auth.login({ nickname: '微信用户', role: '学员' })
+    auth.login({ nickname: '微信用户', role: '学员' }, data.token || 'mock-jwt-token')
   }
   toast.show('微信扫码登录成功')
   close()
