@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学研汇 · AI 学习助手 — UI 原型</title>
+<style>
+/* ========== TOKENS ========== */
+:root {
+  --bg: #090d1a;
+  --surface: #131829;
+  --elevated: #1a2137;
+  --border: #252d42;
+  --text: #e2e6f0;
+  --muted: #6b7394;
+  --accent: #d4a853;
+  --accent-soft: rgba(212,168,83,.12);
+  --accent-hover: #e0bc6e;
+  --green: #4ade80;
+  --red: #f87171;
+  --amber: #fbbf24;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font:15px/1.65 "PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;
+}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+.hide{display:none!important}
+
+/* ========== TOPBAR ========== */
+.topbar{
+  height:56px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;background:rgba(19,24,41,.85);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;flex:none;
+}
+.topbar-left{display:flex;align-items:center;gap:28px}
+.logo{font-size:18px;font-weight:800;color:var(--accent);letter-spacing:-.3px}
+.nav-tabs{display:flex;gap:2px}
+.nav-tab{
+  padding:8px 15px;border-radius:var(--radius-sm);font-size:14px;color:var(--muted);
+  font-weight:600;transition:all .15s;
+}
+.nav-tab:hover{color:var(--text);background:var(--elevated)}
+.nav-tab.active{color:var(--accent);background:var(--accent-soft)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+
+.btn-ghost{
+  padding:7px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-size:13px;font-weight:600;color:var(--muted);transition:all .15s;
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{
+  padding:11px 20px;background:var(--accent);color:var(--bg);border-radius:var(--radius-sm);
+  font-size:14px;font-weight:700;width:100%;transition:filter .15s;
+}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+
+.avatar-box{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border:1px solid var(--border);border-radius:99px;background:var(--surface)}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13px}
+.role-tag{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:99px;padding:2px 8px}
+
+/* ========== LAYOUT ========== */
+.layout{flex:1;overflow:auto}
+.view{display:none;animation:fadeIn .3s ease}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ========== HOME ========== */
+.home-grid{
+  max-width:1180px;margin:0 auto;padding:24px 20px;
+  display:grid;gap:16px;grid-template-columns:1.4fr 1fr;
+}
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:22px;transition:transform .18s;
+}
+.stat-card{
+  grid-row:span 2;background:linear-gradient(135deg,var(--surface) 0%,#1a1f35 100%);
+  display:flex;flex-direction:column;justify-content:space-between;gap:24px;
+}
+.stat-card h1{font-size:24px;font-weight:700;color:var(--text)}
+.stat-card .sub{color:var(--muted);font-size:13px;margin-top:4px}
+.stat-row{display:flex;gap:32px}
+.stat-item b{display:block;font-size:28px;font-weight:800;color:var(--accent)}
+.stat-item span{font-size:12px;color:var(--muted)}
+
+.quick-card h2{font-size:16px;color:var(--text);margin-bottom:14px}
+.quick-items{display:flex;flex-direction:column;gap:8px}
+.quick-btn{
+  display:flex;flex-direction:column;gap:2px;padding:12px 14px;
+  border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--bg);text-align:left;font-weight:700;font-size:14px;
+  transition:all .15s;
+}
+.quick-btn:hover{border-color:var(--accent);transform:translateX(3px)}
+.quick-btn small{font-weight:400;color:var(--muted)}
+
+.courses-card{grid-column:2}
+.courses-card h2{font-size:16px;margin-bottom:4px}
+.courses-card .sub{color:var(--muted);font-size:12px;display:block;margin-bottom:18px}
+.course-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.course-tile{
+  padding:14px;border-radius:var(--radius);cursor:pointer;
+  transition:all .18s;display:flex;flex-direction:column;gap:8px;
+  background:var(--bg);border:1px solid var(--border);
+}
+.course-tile:hover{transform:translateY(-3px);border-color:var(--accent)}
+.ct-top{display:flex;align-items:center;gap:10px}
+.ct-emoji{font-size:22px}
+.ct-badge{
+  margin-left:auto;font-size:10px;font-weight:800;border-radius:99px;
+  padding:2px 8px;background:var(--accent-soft);color:var(--accent);
+}
+.ct-title{font-weight:700;font-size:13.5px;line-height:1.4}
+.ct-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.ct-progress{height:4px;background:var(--elevated);border-radius:99px;margin-top:auto;overflow:hidden}
+.ct-bar{height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.ct-pct{font-size:11px;color:var(--accent);text-align:right}
+
+/* ========== CHAT ========== */
+.chat-layout{
+  display:grid;grid-template-columns:240px 1fr;height:calc(100vh - 56px);
+  max-width:1180px;margin:0 auto;gap:0;
+}
+.chat-side{
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.side-head{padding:16px;border-bottom:1px solid var(--border)}
+.side-head h3{font-size:14px;margin-bottom:2px}
+.side-head .sub{font-size:11px;color:var(--muted)}
+.session-list{flex:1;overflow-y:auto;padding:8px}
+.session-item{
+  padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;
+  transition:background .12s;display:flex;align-items:center;justify-content:space-between;
+}
+.session-item:hover{background:var(--elevated)}
+.session-item.active{background:var(--accent-soft)}
+.session-item .sess-title{font-size:13px;font-weight:700;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.session-item .sess-meta{font-size:11px;color:var(--muted)}
+.session-del{font-size:12px;color:var(--muted);opacity:0;transition:opacity .12s}
+.session-item:hover .session-del{opacity:1}
+.session-del:hover{color:var(--red)}
+.sess-more{
+  width:100%;padding:12px;text-align:center;color:var(--muted);font-size:12px;
+  cursor:pointer;border:none;background:none;border-top:1px solid var(--border);
+}
+.sess-more:hover{color:var(--accent)}
+
+.chat-main{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.chat-top{
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;
+}
+.chat-status{font-size:12px;color:var(--green);font-weight:500}
+.chat-status.busy{color:var(--amber)}
+.msg-area{flex:1;overflow-y:auto;padding:20px}
+.empty-chat{text-align:center;color:var(--muted);padding:60px 0;font-size:13px}
+
+.msg{display:flex;gap:10px;margin-bottom:20px}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{
+  width:32px;height:32px;border-radius:50%;flex:none;
+  display:grid;place-items:center;font-size:11px;font-weight:800;
+  background:var(--accent);color:var(--bg);
+}
+.msg.user .msg-avatar{background:var(--muted)}
+.msg-bubble{
+  max-width:65%;border-radius:var(--radius);padding:12px 15px;
+  font-size:14px;line-height:1.65;word-break:break-word;
+  position:relative;overflow:hidden;
+}
+.msg.assistant .msg-bubble{background:var(--surface);border:1px solid var(--border)}
+.msg.user .msg-bubble{background:var(--elevated)}
+.msg.assistant .msg-bubble::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--accent);border-radius:0 3px 3px 0;
+}
+.msg.streaming .msg-bubble::before{
+  animation:breathe 1.4s ease-in-out infinite;
+}
+@keyframes breathe{50%{opacity:.25}}
+.msg-time{font-size:10px;color:var(--muted);margin-top:4px;width:32px;text-align:center;flex:none}
+
+/* Course card inside chat */
+.cc-card{
+  display:flex;gap:10px;margin:10px 0;padding:10px;
+  border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--bg);cursor:pointer;transition:all .15s;
+}
+.cc-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.cc-img{width:50px;height:50px;border-radius:8px;display:grid;place-items:center;font-size:22px;flex:none}
+.cc-title{font-weight:700;font-size:13px;line-height:1.4}
+.cc-meta{font-size:11px;color:var(--muted);margin:4px 0 8px}
+.cc-foot{display:flex;align-items:center;justify-content:space-between}
+.cc-price{font-weight:800;font-size:14px}
+.cc-cta{font-size:11px;font-weight:700;color:var(--bg);background:var(--accent);padding:3px 10px;border-radius:99px}
+.msg-ops{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.msg-op{
+  padding:4px 9px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-size:11px;color:var(--muted);transition:all .12s;
+}
+.msg-op:hover{color:var(--accent);border-color:var(--accent)}
+.msg-op.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+
+/* Streaming caret */
+.stream-caret{display:inline-block;width:7px;height:15px;background:var(--accent);margin-left:2px;animation:blink .7s infinite;vertical-align:-3px;border-radius:2px}
+@keyframes blink{50%{opacity:.15}}
+
+/* Hint */
+.typing-hint{
+  padding:0 20px 8px;font-size:12px;color:var(--muted);
+  display:flex;align-items:center;gap:8px;
+}
+.typing-hint::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+/* Hot questions */
+.hot-row{padding:0 20px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hot-label{font-size:12px;color:var(--muted)}
+.hot-chip{
+  padding:5px 12px;border:1px solid var(--border);border-radius:99px;
+  font-size:12px;color:var(--muted);transition:all .12s;
+}
+.hot-chip:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Input */
+.input-row{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;position:relative}
+.input-row textarea{
+  flex:1;border:1px solid var(--border);border-radius:var(--radius);
+  padding:10px 14px;font-size:14px;background:var(--surface);outline:none;resize:none;
+  max-height:100px;line-height:1.5;
+}
+.input-row textarea:focus{border-color:var(--accent)}
+.send-btn{
+  padding:10px 18px;background:var(--accent);color:var(--bg);
+  border-radius:var(--radius-sm);font-weight:800;font-size:13px;
+  transition:filter .15s;flex:none;
+}
+.send-btn:hover{filter:brightness(1.1)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ========== ADMIN ========== */
+.admin-page{max-width:1180px;margin:0 auto;padding:24px 20px}
+.admin-gate{display:grid;place-items:center;padding:100px 0;text-align:center}
+.gate-icon{font-size:44px;margin-bottom:12px}
+.gate-box p{color:var(--muted);margin-top:8px;font-size:13px}
+
+.admin-tabs{display:flex;gap:6px;margin-bottom:18px}
+.admin-tab{
+  padding:9px 17px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-size:13px;font-weight:700;color:var(--muted);transition:all .15s;
+}
+.admin-tab:hover{color:var(--text)}
+.admin-tab.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+
+.admin-panel{display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.admin-panel.active{display:block}
+
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th{text-align:left;padding:10px 12px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--border);font-weight:600}
+.table td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.table tr:last-child td{border-bottom:none}
+.pill{display:inline-block;font-size:10px;font-weight:700;border-radius:99px;padding:2px 9px}
+.pill-on{background:rgba(74,222,128,.15);color:var(--green)}
+.pill-off{background:rgba(248,113,113,.15);color:var(--red)}
+.pill-sync{background:rgba(251,191,36,.15);color:var(--amber)}
+.pill-draft{background:var(--elevated);color:var(--muted)}
+
+.mini-btn{
+  padding:5px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-size:12px;font-weight:600;color:var(--muted);margin-right:4px;transition:all .12s;
+}
+.mini-btn:hover{color:var(--accent);border-color:var(--accent)}
+.mini-btn.danger:hover{color:var(--red);border-color:var(--red)}
+
+/* ========== LOGIN MODAL ========== */
+.modal-mask{
+  position:fixed;inset:0;z-index:100;background:rgba(9,13,26,.8);
+  display:none;align-items:center;justify-content:center;
+}
+.modal-mask.open{display:flex}
+.modal{
+  background:var(--elevated);border:1px solid var(--border);border-radius:16px;
+  width:370px;max-width:94vw;padding:28px;position:relative;
+  animation:modalIn .2s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.modal-close{position:absolute;top:14px;right:16px;color:var(--muted);font-size:14px}
+.modal-close:hover{color:var(--text)}
+.modal h2{font-size:20px;margin-bottom:18px}
+
+.login-tabs{display:flex;gap:4px;margin-bottom:18px}
+.login-tab{
+  flex:1;padding:9px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-size:12.5px;font-weight:700;color:var(--muted);text-align:center;
+}
+.login-tab.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.login-pane{display:none}
+.login-pane.active{display:block}
+.login-pane label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px;font-weight:600}
+.login-pane input{
+  width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  background:var(--surface);font-size:14px;outline:none;
+}
+.login-pane input:focus{border-color:var(--accent)}
+.code-row{display:flex;gap:8px}
+.code-row input{flex:1}
+.wx-qr{
+  width:130px;height:130px;margin:20px auto;border:1px dashed var(--border);
+  border-radius:12px;display:grid;place-items:center;font-size:38px;
+  background:repeating-conic-gradient(var(--surface) 0% 25%,var(--elevated) 0% 50%) 0 0/16px 16px;
+}
+.center{text-align:center}
+
+/* ========== TOAST ========== */
+.toast{
+  position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(16px);
+  background:var(--elevated);color:var(--text);border:1px solid var(--border);
+  padding:10px 20px;border-radius:99px;font-size:13px;opacity:0;
+  pointer-events:none;transition:all .25s;z-index:200;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ========== RESPONSIVE ========== */
+@media(max-width:860px){
+  .home-grid{grid-template-columns:1fr}
+  .stat-card{grid-row:auto}
+  .courses-card{grid-column:auto}
+  .chat-layout{grid-template-columns:1fr}
+  .chat-side{display:none}
+  .course-grid{grid-template-columns:1fr}
+}
+
+/* Stream indicator on side */
+.msg.streaming .stream-caret{display:inline-block}
+</style>
+</head>
+<body>
+
+<!-- ========== TOPBAR ========== -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="logo">🎓 学研汇</div>
+    <nav class="nav-tabs" id="nav-tabs">
+      <a href="#home" class="nav-tab active">首页</a>
+      <a href="#chat" class="nav-tab">AI 助理</a>
+      <a href="#admin" class="nav-tab">管理后台</a>
+    </nav>
+  </div>
+  <div class="topbar-right">
+    <button class="btn-ghost" id="btn-new-chat">＋ 新对话</button>
+    <div id="user-area">
+      <button class="btn-ghost" id="btn-login" onclick="openLogin()">登录</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ========== HOME ========== -->
+  <section class="view active" id="view-home">
+    <div class="home-grid">
+      <div class="card stat-card">
+        <div>
+          <h1 id="greeting">你好，小明</h1>
+          <p class="sub" id="role-line">学员 · 138****8888</p>
+        </div>
+        <div class="stat-row">
+          <div class="stat-item"><b id="stat-lessons">137</b><span>课时已完成</span></div>
+          <div class="stat-item"><b id="stat-hours">24.5</b><span>学习小时</span></div>
+          <div class="stat-item"><b id="stat-streak">7 天</b><span>连续打卡</span></div>
+        </div>
+      </div>
+
+      <div class="card quick-card">
+        <h2>快捷入口</h2>
+        <div class="quick-items">
+          <button class="quick-btn" onclick="navTo('chat')">🤖 打开 AI 助理<small>课程推荐 · 学习答疑</small></button>
+          <button class="quick-btn" onclick="navTo('chat')">💬 快速提问<small>嵌入式面板即时回答</small></button>
+          <button class="quick-btn" onclick="toast('问答社区为演示占位')">🏘️ 问答社区<small>和学员一起讨论</small></button>
+        </div>
+      </div>
+
+      <div class="card courses-card">
+        <h2>我的课程</h2>
+        <span class="sub">点击课程可让 AI 推荐学习路线</span>
+        <div class="course-grid" id="course-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== CHAT ========== -->
+  <section class="view" id="view-chat">
+    <div class="chat-layout">
+      <aside class="chat-side">
+        <div class="side-head"><h3>历史会话</h3><span class="sub">侧栏 · 下拉加载更多</span></div>
+        <div class="session-list" id="session-list"></div>
+        <button class="sess-more" id="btn-load-more">加载更多历史会话</button>
+      </aside>
+      <div class="chat-main">
+        <div class="chat-top">
+          <span>AI 学习助理</span>
+          <span class="chat-status" id="chat-status">随时提问</span>
+        </div>
+        <div class="msg-area" id="msg-area">
+          <div class="empty-chat">开始提问吧，AI 会结合课程知识库回答 👇</div>
+        </div>
+        <div class="typing-hint hide" id="typing-hint">AI 正在准备回复…</div>
+        <div class="hot-row">
+          <span class="hot-label">🔥 热门问题</span>
+          <button class="hot-chip" onclick="fillQuestion('学 React 应该从哪门课程入手？')">学 React 应该从哪门课程入手？</button>
+          <button class="hot-chip" onclick="fillQuestion('前端转后端的学习路径是什么？')">前端转后端的学习路径</button>
+          <button class="hot-chip" onclick="fillQuestion('算法面试怎么准备？')">算法面试怎么准备</button>
+          <button class="hot-chip" onclick="fillQuestion('Python 数据分析适合零基础吗？')">Python 数据分析入门</button>
+          <button class="hot-chip" onclick="fillQuestion('TypeScript 需要学多久？')">TypeScript 学习</button>
+          <button class="hot-chip" onclick="fillQuestion('MySQL 索引优化怎么做？')">MySQL 索引优化</button>
+        </div>
+        <div class="input-row">
+          <textarea id="chat-input" rows="1" placeholder="输入问题，AI 将结合课程知识库回答…（Enter 发送）" onkeydown="onChatKey(event)"></textarea>
+          <button class="send-btn" id="btn-send" onclick="sendMsg()">发送</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== ADMIN ========== -->
+  <section class="view" id="view-admin">
+    <div class="admin-page">
+      <div class="admin-gate hide" id="admin-gate">
+        <div class="gate-icon">🔒</div>
+        <h3>需要管理员权限</h3>
+        <p>当前角色：学员（请先登录后使用管理后台）</p>
+      </div>
+      <div id="admin-body">
+        <div class="admin-tabs">
+          <button class="admin-tab active" data-panel="courses" onclick="switchAdminTab('courses')">课程管理</button>
+          <button class="admin-tab" data-panel="kb" onclick="switchAdminTab('kb')">知识库管理 (Dify)</button>
+          <button class="admin-tab" data-panel="review" onclick="switchAdminTab('review')">内容审核</button>
+        </div>
+        <div class="admin-panel active" id="ap-courses"><table class="table" id="admin-courses"></table></div>
+        <div class="admin-panel" id="ap-kb"><table class="table" id="admin-kb"></table></div>
+        <div class="admin-panel" id="ap-review"><table class="table" id="admin-review"></table></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ========== LOGIN MODAL ========== -->
+<div class="modal-mask" id="login-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeLogin()">✕</button>
+    <h2 id="login-title">欢迎使用学研汇</h2>
+    <div class="login-tabs">
+      <button class="login-tab active" data-lt="phone" onclick="switchLoginTab('phone')">手机验证码</button>
+      <button class="login-tab" data-lt="pwd" onclick="switchLoginTab('pwd')">账号密码</button>
+      <button class="login-tab" data-lt="wx" onclick="switchLoginTab('wx')">微信扫码</button>
+    </div>
+    <div class="login-pane active" id="lp-phone">
+      <label>手机号</label><input id="phone-input" placeholder="11 位手机号">
+      <label>验证码</label>
+      <div class="code-row"><input id="code-input" placeholder="6 位验证码"><button class="btn-ghost" style="flex:none" onclick="toast('验证码已发送（演示：123456）')">获取验证码</button></div>
+      <button class="btn-primary" style="margin-top:18px" onclick="doPhoneLogin()">登 录</button>
+      <p class="sub center" style="margin-top:10px;font-size:12px">演示：验证码输入 <b style="color:var(--accent)">123456</b></p>
+    </div>
+    <div class="login-pane" id="lp-pwd">
+      <label>账号</label><input id="acc-input" placeholder="用户名 / 邮箱">
+      <label>密码</label><input id="pwd-input" type="password" placeholder="密码">
+      <button class="btn-primary" style="margin-top:18px" onclick="doPwdLogin()">登 录</button>
+    </div>
+    <div class="login-pane" id="lp-wx">
+      <div class="wx-qr">📱</div>
+      <p class="sub center">请使用微信「扫一扫」登录</p>
+      <button class="btn-ghost" style="width:100%;margin-top:14px" onclick="doWxLogin()">模拟扫码成功</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== DATA ========== */
+const COURSES = [
+  {id:1,title:'React 18 深入实战：从组件设计到工程化',short:'React 18 深入实战',cat:'前端',emoji:'⚛️',gradient:'linear-gradient(135deg,#667eea,#764ba2)',progress:72,lessons:48,level:'中级',price:199,free:false},
+  {id:2,title:'TypeScript 工程实战手册',short:'TypeScript 工程实战',cat:'前端',emoji:'📘',gradient:'linear-gradient(135deg,#36d1dc,#5b86e5)',progress:35,lessons:36,level:'中级',price:159,free:false},
+  {id:3,title:'Python 数据分析零基础入门',short:'Python 数据分析入门',cat:'数据',emoji:'🐍',gradient:'linear-gradient(135deg,#f6d365,#fda085)',progress:91,lessons:52,level:'入门',price:0,free:true},
+  {id:4,title:'数据结构与算法可视化精讲',short:'数据结构与算法精讲',cat:'基础',emoji:'🧮',gradient:'linear-gradient(135deg,#84fab0,#8fd3f4)',progress:48,lessons:60,level:'进阶',price:249,free:false},
+  {id:5,title:'MySQL 实战：索引与慢查询优化',short:'MySQL 索引优化',cat:'后端',emoji:'🗄️',gradient:'linear-gradient(135deg,#fccb90,#d57171)',progress:12,lessons:28,level:'中级',price:129,free:false}
+];
+const FLAGS = {}; // courseId -> 'published'|'offline'|'normal'
+const HOT = ['学 React 应该从哪门课程入手？','前端转后端的学习路径是什么？','算法面试怎么准备？','Python 数据分析适合零基础吗？','TypeScript 需要学多久？','MySQL 索引优化怎么做？'];
+const KB = [
+  {id:1,name:'前端课程知识库',docs:128,difyId:'kb_fe_001',updated:'2026-11-30',status:'运行中'},
+  {id:2,name:'后端 & 数据库知识库',docs:76,difyId:'kb_be_002',updated:'2026-11-25',status:'运行中'},
+  {id:3,name:'算法题库知识库',docs:210,difyId:'kb_ds_003',updated:'2026-11-18',status:'同步中'},
+  {id:4,name:'AI 应用知识库',docs:34,difyId:'kb_ai_004',updated:'2026-12-01',status:'草稿'}
+];
+const REVIEW = [
+  {id:1,type:'课程资料',title:'React 18 第 9 讲 PPT',user:'学员·小明',time:'2026-12-02 09:12',status:'待审核'},
+  {id:2,type:'问答帖',title:'关于课程退款流程的讨论',user:'学员·阿哲',time:'2026-12-02 08:47',status:'待审核'},
+  {id:3,type:'知识库文档',title:'MySQL 慢查询优化.pdf',user:'讲师·王老师',time:'2026-12-01 17:20',status:'已通过'},
+  {id:4,type:'问答帖',title:'某竞品引流广告',user:'匿名用户',time:'2026-12-01 11:03',status:'已驳回'}
+];
+
+/* ========== STATE ========== */
+let user = null; // {name,phone,username,role}
+let sessions = [];
+let activeSessionId = null;
+let streaming = false;
+
+function uid(){return's'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function mid(){return'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function hm(){return new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}
+
+/* Seed sessions */
+function seedSessions(){
+  return [
+    {id:uid(),title:'React 学习路线',createdAt:'2026-12-02',messages:[
+      {mid:mid(),role:'user',content:'我是做 Java 后端一年的，想转 React 前端，应该先学什么？',time:hm()},
+      {mid:mid(),role:'assistant',content:'## 给你的建议\n结合 Java 基础，分三步：\n- 第 1 周：HTML/CSS/ES6+ 补全\n- 第 2~3 周：React 核心：组件、状态管理\n- 第 4 周：工程化：Vite、路由\n\n推荐课程：\n\n::course:1::\n\n另外建议配合 [MDN](https://developer.mozilla.org/zh-CN/) 作为字典。',time:hm(),feedback:'up'}
+    ]},
+    {id:uid(),title:'面试算法准备',createdAt:'2026-12-01',messages:[
+      {mid:mid(),role:'user',content:'还有两个月面试，算法怎么准备来得及吗？',time:hm()},
+      {mid:mid(),role:'assistant',content:'来得及，关键是 **别盲目刷**。\n1. 按题型分类：数组、链表、树、DP\n2. 每天 2~3 题\n3. 面试前 2 周集中高频\n\n推荐课程：\n\n::course:4::\n\n时间紧先看 [LeetCode 热题 100](https://leetcode.cn/problem-list/78xv3kft/)。',time:hm()}
+    ]}
+  ];
+}
+
+function getActive(){return sessions.find(s=>s.id===activeSessionId)}
+
+/* Mock AI reply */
+function mockReply(q){
+  const ql=q.toLowerCase();let body='',courses=[];
+  if(ql.includes('react')){courses=[1];body='学 React 最有效的路径：「概念 → 组件实战 → 工程化」：\n- 先理解组件化思维，用 `useState`/`useEffect` 写 Todo\n- 再学路由、请求封装，做完整项目\n\n推荐课程：'}
+  else if(ql.includes('算法')||ql.includes('面试')){courses=[4];body='算法准备建议 **按题型分类**：\n1. 数组/双指针\n2. 链表/树/递归\n3. 动规/图\n\n推荐课程：'}
+  else if(ql.includes('python')||ql.includes('数据分析')){courses=[3];body='Python 数据分析零基础友好：\n- 基础语法：变量、循环、函数\n- `pandas`：`read_csv`/`groupby`/`merge`\n\n推荐课程：'}
+  else if(ql.includes('mysql')||ql.includes('索引')||ql.includes('慢查询')){courses=[5];body='MySQL 索引优化要点：\n1. 最左前缀匹配\n2. `EXPLAIN` 看执行计划\n3. 大表分页改游标：`WHERE id > last_id LIMIT 20`\n\n推荐课程：'}
+  else if(ql.includes('ts')||ql.includes('typescript')||ql.includes('类型')){courses=[2];body='TypeScript 学习不陡：\n- 先掌握 `interface`/`type`/泛型\n- 再理解 `extends`/条件类型\n\n推荐课程：'}
+  else if(ql.includes('rag')||ql.includes('检索增强')){body='RAG（检索增强生成）：\n1. 文档切块+向量化→向量库\n2. 提问时召回 Top-K 片段\n3. 拼进 Prompt 让模型作答\n\n本平台对接 [Dify](https://dify.ai/) 的底层思路。'}
+  else{body='收到你的问题：**「'+q.replace(/[<>]/g,'')+'」**\n可以从这几个角度帮你：\n- 给出分阶段学习路线\n- 推荐平台内相关课程\n- 整理高频考点/易错点\n\n你想先看哪部分？（演示回答：接入 Dify 后由知识库模型生成）'}
+  if(courses.length)body+='\n\n'+courses.map(c=>'::course:'+c+'::').join(' ');
+  return body;
+}
+
+/* ========== ROUTING ========== */
+function navTo(name){
+  window.location.hash=name;
+}
+function onHashChange(){
+  const h=window.location.hash.replace('#','')||'home';
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  const v=document.getElementById('view-'+h);
+  if(v)v.classList.add('active');
+  const t=document.querySelector('.nav-tab[href="#'+h+'"]');
+  if(t)t.classList.add('active');
+  if(h==='chat'){renderSessions();renderMsgs();}
+  if(h==='admin')renderAdmin();
+}
+window.addEventListener('hashchange',onHashChange);
+
+/* ========== TOAST ========== */
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ========== LOGIN ========== */
+function openLogin(){document.getElementById('login-modal').classList.add('open')}
+function closeLogin(){document.getElementById('login-modal').classList.remove('open')}
+function switchLoginTab(m){
+  document.querySelectorAll('.login-tab').forEach(t=>t.classList.toggle('active',t.dataset.lt===m));
+  document.querySelectorAll('.login-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('lp-'+m).classList.add('active');
+}
+function doPhoneLogin(){
+  const code=document.getElementById('code-input').value;
+  if(code!=='123456'){toast('验证码不正确（演示固定为 123456）');return}
+  login({name:'小明',phone:'138****8888',role:'学员'});
+}
+function doPwdLogin(){
+  const acc=document.getElementById('acc-input').value;
+  if(!acc){toast('请输入账号');return}
+  login({name:acc,username:acc,role:'学员'});
+}
+function doWxLogin(){login({name:'微信用户',role:'学员'})}
+function login(u){
+  user=u;closeLogin();renderUser();renderHomeStats();
+  toast('登录成功，当前角色：'+u.role);
+  if(!sessions.length){sessions=seedSessions();activeSessionId=sessions[0].id}
+  if(document.getElementById('view-admin').classList.contains('active'))renderAdmin();
+}
+function renderUser(){
+  const ua=document.getElementById('user-area');
+  if(user){
+    ua.innerHTML=`<div class="avatar-box"><div class="avatar">${user.name[0]}</div><span class="role-tag">${user.role}</span></div>`;
+  }else{
+    ua.innerHTML='<button class="btn-ghost" id="btn-login" onclick="openLogin()">登录</button>';
+  }
+}
+function renderHomeStats(){
+  document.getElementById('greeting').textContent=user?'你好，'+user.name:'Hi，先登录吧';
+  document.getElementById('role-line').textContent=user?(user.role+' · '+(user.phone||user.username||'已登录')):'登录后可同步学习数据';
+  document.getElementById('stat-lessons').textContent=user?'137':'0';
+  document.getElementById('stat-hours').textContent=user?'24.5':'0';
+  document.getElementById('stat-streak').textContent=user&&user.role!=='管理员'?'7 天':'—';
+}
+
+/* ========== HOME ========== */
+function renderCourses(){
+  document.getElementById('course-grid').innerHTML=COURSES.map(c=>{
+    const f=FLAGS[c.id]||'normal';
+    let badge='';
+    if(f==='published')badge='<span class="ct-badge">新上线</span>';
+    else if(f==='offline')badge='<span class="ct-badge" style="background:rgba(248,113,113,.15);color:var(--red)">已下架</span>';
+    return `<div class="course-tile" onclick="courseClick(${c.id})">
+      <div class="ct-top"><span class="ct-emoji">${c.emoji}</span>${badge}</div>
+      <div class="ct-title">${c.title}</div>
+      <div class="ct-meta">${c.cat} · ${c.lessons} 课时 · ${c.free?'免费':'¥'+c.price}</div>
+      <div class="ct-progress"><div class="ct-bar" style="width:${c.progress}%"></div></div>
+      <div class="ct-pct">${c.progress}% 已学</div>
+    </div>`;
+  }).join('');
+}
+function courseClick(cid){
+  const c=COURSES.find(x=>x.id===cid);
+  navTo('chat');
+  setTimeout(()=>{
+    document.getElementById('chat-input').value='怎么学「'+(c?c.short:'课程'+cid)+'」比较好？';
+    document.getElementById('chat-input').focus();
+  },80);
+}
+
+/* ========== CHAT ========== */
+function renderSessions(){
+  const list=document.getElementById('session-list');
+  list.innerHTML=sessions.slice().reverse().map(s=>`
+    <div class="session-item${s.id===activeSessionId?' active':''}" onclick="switchSession('${s.id}')">
+      <div><div class="sess-title">${esc(s.title)}</div><div class="sess-meta">${s.messages.length} 条 · ${s.createdAt}</div></div>
+      <button class="session-del" onclick="event.stopPropagation();removeSession('${s.id}')">✕</button>
+    </div>`).join('');
+}
+function switchSession(id){activeSessionId=id;renderMsgs();renderSessions()}
+function removeSession(id){
+  sessions=sessions.filter(s=>s.id!==id);
+  if(activeSessionId===id)activeSessionId=sessions[0]?sessions[0].id:null;
+  renderSessions();
+  if(activeSessionId)renderMsgs();
+  else document.getElementById('msg-area').innerHTML='<div class="empty-chat">开始提问吧 👇</div>';
+  toast('会话已删除');
+}
+function newSession(firstMsg){
+  const s={id:uid(),title:firstMsg?firstMsg.slice(0,14):'新对话',createdAt:new Date().toISOString().slice(0,10),messages:[]};
+  sessions.unshift(s);activeSessionId=s.id;
+  if(firstMsg)askQuestion(s,firstMsg);
+  renderSessions();
+  return s;
+}
+function askQuestion(s,text){
+  if(streaming)return;
+  s.messages.push({mid:mid(),role:'user',content:text.trim(),time:hm()});
+  const msg={mid:mid(),role:'assistant',content:'',streaming:true};
+  s.messages.push(msg);
+  streaming=true;
+  renderMsgs();
+  renderSessions();
+  streamReply(s,msg);
+}
+function renderMsgs(){
+  const s=getActive();
+  const area=document.getElementById('msg-area');
+  if(!s||!s.messages.length){area.innerHTML='<div class="empty-chat">开始提问吧，AI 会结合课程知识库回答 👇</div>';return}
+  area.innerHTML=s.messages.map(m=>{
+    if(m.role==='user')return `<div class="msg user"><div class="msg-avatar">我</div><div class="msg-bubble">${esc(m.content)}</div><div class="msg-time">${m.time}</div></div>`;
+    const parts=m.content.split(/::course:(\d+)::/g);
+    let html='';let i=0;
+    for(;i<parts.length;i++){
+      if(i%2===0){if(parts[i].trim())html+=md2html(parts[i]);}
+      else{html+=courseCardHtml(Number(parts[i]));}
+    }
+    const ops=m.streaming?'':`<div class="msg-ops"><button class="msg-op" onclick="copyMsg('${m.mid}')">📋 复制</button><button class="msg-op" onclick="regenMsg()">↻ 重新生成</button><button class="msg-op${m.feedback==='up'?' on':''}" onclick="feedback('${m.mid}','up')">👍 有用</button><button class="msg-op${m.feedback==='down'?' on':''}" onclick="feedback('${m.mid}','down')">👎 没帮助</button><button class="msg-op" onclick="shareMsg()">🔗 分享</button></div>`;
+    const cls=m.streaming?'msg assistant streaming':'msg assistant';
+    return `<div class="${cls}" data-mid="${m.mid}"><div class="msg-avatar">AI</div><div class="msg-bubble">${html}${m.streaming?'<span class="stream-caret"></span>':''}${ops}</div><div class="msg-time">${m.time}</div></div>`;
+  }).join('');
+  area.scrollTop=area.scrollHeight;
+}
+function streamReply(s,msg){
+  const full=mockReply(s.messages[s.messages.length-2].content);
+  let i=0;
+  document.getElementById('typing-hint').classList.remove('hide');
+  document.getElementById('typing-hint').textContent='AI 正在准备回复…';
+  document.getElementById('chat-status').textContent='回复中…';
+  document.getElementById('chat-status').classList.add('busy');
+  const tick=()=>{
+    const step=3+Math.floor(Math.random()*4);
+    i=Math.min(i+step,full.length);
+    msg.content=full.slice(0,i);
+    renderMsgs();
+    if(i<full.length){document.getElementById('typing-hint').textContent='AI 正在回复…';setTimeout(tick,26+Math.random()*30)}
+    else{
+      msg.content=full;msg.streaming=false;streaming=false;
+      document.getElementById('typing-hint').classList.add('hide');
+      document.getElementById('chat-status').textContent='随时提问';
+      document.getElementById('chat-status').classList.remove('busy');
+      renderMsgs();
+    }
+  };
+  setTimeout(tick,650);
+}
+function fillQuestion(q){document.getElementById('chat-input').value=q;sendMsg()}
+function sendMsg(){
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim();
+  if(!text||streaming)return;
+  input.value='';
+  let s=getActive();if(!s)s=newSession(text);
+  askQuestion(s,text);
+}
+function onChatKey(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMsg()}}
+function copyMsg(mid){const s=getActive();const m=s.messages.find(x=>x.mid===mid);if(m){const p=m.content.replace(/::course:\d+::/g,'');navigator.clipboard.writeText(p).then(()=>toast('已复制')).catch(()=>toast('复制失败'))}}
+function regenMsg(){const s=getActive();if(streaming||!s)return;const lu=[...s.messages].reverse().find(m=>m.role==='user');if(!lu)return;s.messages.pop();askQuestion(s,lu.content)}
+function feedback(mid,val){const s=getActive();const m=s.messages.find(x=>x.mid===mid);if(!m)return;m.feedback=m.feedback===val?null:val;renderMsgs();if(m.feedback==='up')toast('感谢反馈！');else if(m.feedback==='down')toast('已收到，将优化回答')}
+function shareMsg(){const url=location.href;navigator.clipboard.writeText(url+' — AI 学习对话').then(()=>toast('链接已复制')).catch(()=>toast('链接：'+url))}
+
+/* Simple md → html */
+function md2html(s){
+  s=esc(s);
+  s=s.replace(/^### (.+)$/gm,'<h4 style="margin:8px 0 4px;font-size:15px">$1</h4>');
+  s=s.replace(/^## (.+)$/gm,'<h3 style="margin:8px 0 6px;font-size:16px">$1</h3>');
+  s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/`([^`\n]+)`/g,'<code style="background:var(--elevated);padding:1px 5px;border-radius:4px;font-size:12px;color:var(--accent)">$1</code>');
+  const lines=s.split('\n');let h='',inUl=false;
+  for(const l of lines){
+    const ul=l.match(/^\s*[-*] (.+)$/);
+    if(ul){if(!inUl){h+='<ul style="margin:6px 0;padding-left:18px">';inUl=true;}h+=`<li style="margin:3px 0">${ul[1]}</li>`}
+    else{if(inUl){h+='</ul>';inUl=false;}if(/^\s*$/.test(l))continue;h+=l.startsWith('<')?l+'<br>':'<p style="margin:4px 0">'+l+'</p>'}
+  }
+  if(inUl)h+='</ul>';
+  h=h.replace(/\[([^\]]+)\]\((https?:[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>');
+  return h;
+}
+function courseCardHtml(cid){
+  const c=COURSES.find(x=>x.id===cid);if(!c)return'';
+  const f=FLAGS[c.id]||'normal';let b='';
+  if(f==='published')b='<em style="font-size:10px;font-style:normal;color:var(--accent);margin-left:6px;font-weight:800">新</em>';
+  else if(f==='offline')b='<em style="font-size:10px;font-style:normal;color:var(--red);margin-left:6px">已下架</em>';
+  const cta=c.free?'免费试学':(f==='offline'?'已下架':(f==='published'?'新上线 · 立即购买':'立即购买'));
+  return `<div class="cc-card" onclick="courseClick(${c.id})"><div class="cc-img" style="background:${c.gradient}">${c.emoji}</div><div><div class="cc-title">${c.title}${b}</div><div class="cc-meta">${c.cat} · ${c.level} · ${c.lessons} 课时</div><div class="cc-foot"><span class="cc-price">${c.free?'免费':'¥'+c.price}</span><span class="cc-cta">${cta}</span></div></div></div>`;
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* ========== ADMIN ========== */
+function renderAdmin(){
+  if(!user||user.role!=='管理员'){
+    document.getElementById('admin-gate').classList.remove('hide');
+    document.getElementById('admin-body').classList.add('hide');
+    if(user)document.querySelector('#admin-gate p').textContent='当前角色：'+user.role+'（需要管理员权限）';
+    else document.querySelector('#admin-gate p').textContent='请先登录后使用管理后台';
+    return;
+  }
+  document.getElementById('admin-gate').classList.add('hide');
+  document.getElementById('admin-body').classList.remove('hide');
+  renderAdminCourses();
+  renderAdminKb();
+  renderAdminReview();
+}
+function switchAdminTab(name){
+  document.querySelectorAll('.admin-tab').forEach(t=>t.classList.toggle('active',t.dataset.panel===name));
+  document.querySelectorAll('.admin-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('ap-'+name).classList.add('active');
+}
+function renderAdminCourses(){
+  document.getElementById('admin-courses').innerHTML=`
+    <thead><tr><th>课程</th><th>分类</th><th>课时</th><th>价格</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>${COURSES.map(c=>{
+      const f=FLAGS[c.id]||'normal';const st=f==='offline'?'已下架':(f==='published'?'已上架':'未上架');
+      const ops=f==='offline'?`<button class="mini-btn" onclick="setFlag(${c.id},'published')">上架</button>`:
+        f==='published'?`<button class="mini-btn" onclick="setFlag(${c.id},'offline')">下架</button><button class="mini-btn" onclick="setFlag(${c.id},'normal')">移除新上线</button>`:
+        `<button class="mini-btn" onclick="setFlag(${c.id},'published')">上架并打「新上线」</button>`;
+      return `<tr><td><b>${c.emoji}</b> ${c.title}</td><td>${c.cat}</td><td>${c.lessons}</td><td>${c.free?'免费':'¥'+c.price}</td><td><span class="pill ${f==='offline'?'pill-off':f==='published'?'pill-on':''}">${st}</span></td><td>${ops}</td></tr>`;
+    }).join('')}</tbody>`;
+}
+function setFlag(id,status){FLAGS[id]=status;renderAdminCourses();renderCourses();const c=COURSES.find(x=>x.id===id);toast('「'+(c?c.short:id)+'」已'+(status==='published'?'上架':status==='offline'?'下架':'移除新上线'))}
+function renderAdminKb(){
+  document.getElementById('admin-kb').innerHTML=`
+    <thead><tr><th>名称 / Dify ID</th><th>文档数</th><th>更新时间</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>${KB.map(k=>`<tr><td><b>${k.name}</b><div style="font-size:11px;color:var(--muted)">${k.difyId}</div></td><td>${k.docs}</td><td>${k.updated}</td><td><span class="pill ${k.status==='运行中'?'pill-on':k.status==='同步中'?'pill-sync':'pill-draft'}">${k.status}</span></td><td><button class="mini-btn" onclick="syncKb(${k.id})">同步 Dify</button></td></tr>`).join('')}</tbody>`;
+}
+function syncKb(id){const k=KB.find(x=>x.id===id);k.status='同步中';renderAdminKb();toast('同步中…');setTimeout(()=>{k.status='运行中';k.updated=new Date().toISOString().slice(0,10);k.docs+=2+Math.floor(Math.random()*9);renderAdminKb();toast('同步完成 ✅')},1800)}
+function renderAdminReview(){
+  document.getElementById('admin-review').innerHTML=`
+    <thead><tr><th>内容</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>${REVIEW.map(r=>`<tr><td><b>${r.type}</b> · ${r.title}<div style="font-size:11px;color:var(--muted)">${r.user} · ${r.time}</div></td><td><span class="pill ${r.status==='已通过'?'pill-on':r.status==='已驳回'?'pill-off':''}">${r.status}</span></td><td>${r.status==='待审核'?`<button class="mini-btn" onclick="decideReview(${r.id},true)">通过</button><button class="mini-btn danger" onclick="decideReview(${r.id},false)">驳回</button>`:'<span style="font-size:11px;color:var(--muted)">已处理</span>'}</td></tr>`).join('')}</tbody>`;
+}
+function decideReview(id,pass){const r=REVIEW.find(x=>x.id===id);r.status=pass?'已通过':'已驳回';renderAdminReview();toast('已'+r.status+'「'+r.title+'」')}
+
+/* ========== INIT ========== */
+document.getElementById('btn-new-chat').addEventListener('click',()=>{navTo('chat');newSession()});
+document.getElementById('login-modal').addEventListener('click',e=>{if(e.target.id==='login-modal')closeLogin()});
+document.getElementById('btn-load-more').addEventListener('click',()=>{
+  const old=[{id:'old-1',title:'Vue 3 组合式 API',createdAt:'2026-11-28',messages:[{mid:mid(),role:'user',content:'Vue 3 组合式 API 和选项式 API 有什么区别？',time:'09:30'},{mid:mid(),role:'assistant',content:'- **组合式**：`setup`/<script setup> 按功能聚合\n- **选项式**：`data`/`methods`/`computed` 按选项划分\n\n官方推荐新项目使用 <script setup>。',time:'09:31'}]},{id:'old-2',title:'Docker 入门',createdAt:'2026-11-20',messages:[{mid:mid(),role:'user',content:'Docker 和虚拟机的区别？',time:'14:20'},{mid:mid(),role:'assistant',content:'| 维度 | Docker | VM |\n|---|---|---|\n| 隔离 | 进程级 | 硬件级 |\n| 启动 | 秒级 | 分钟级 |\n| 资源 | 小 | 大 |\n\n容器共享宿主内核，更轻量。',time:'14:21'}]},{id:'old-3',title:'HTTP 缓存',createdAt:'2026-11-12',messages:[{mid:mid(),role:'user',content:'强缓存和协商缓存区别？',time:'10:00'},{mid:mid(),role:'assistant',content:'- **强缓存**：`Cache-Control`/`Expires`，命中直接读本地\n- **协商缓存**：`ETag`/`Last-Modified`，回源比对 304',time:'10:01'}]}];
+  old.forEach(s=>{s.messages.forEach(m=>{m.mid=mid();m.time=m.time||'09:00'});sessions.push(JSON.parse(JSON.stringify(s)))});
+  document.getElementById('btn-load-more').textContent='已全部加载';
+  renderSessions();toast('已加载更多历史会话');
+});
+
+sessions=seedSessions();activeSessionId=sessions[0].id;
+renderCourses();
+renderSessions();
+renderAdmin();
+</script>
+</body>
+</html>
