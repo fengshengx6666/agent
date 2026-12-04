@@ -28,7 +28,9 @@ router.post('/stream', requireAuth, async (req, res) => {
 
   const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
   const controller = new AbortController()
-  req.on('close', () => controller.abort())
+  // Node 18+ 中 req 'close' 在请求体读取完成时即触发（语义变更），
+  // 会导致 mock 流式被立即 abort —— 必须监听 res 'close'（底层连接断开）
+  res.on('close', () => controller.abort())
 
   send('status', { state: 'prepare' })
 

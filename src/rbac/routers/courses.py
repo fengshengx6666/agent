@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import Course
 from ..schemas import CourseCreateRequest, CourseFlagRequest, CourseUpdateRequest
-from ..security import AdminUser, AnyUser, LecturerOrAdminUser
+from ..security import AdminUser, CurrentUser, LecturerOrAdminUser, get_optional_user
 
 router = APIRouter()
 
@@ -28,9 +28,11 @@ def _serialize(c: Course) -> dict:
 
 
 @router.get("")
-def list_courses(user: AnyUser, db: Session = Depends(get_db)):
+def list_courses(user: CurrentUser | None = Depends(get_optional_user),
+                 db: Session = Depends(get_db)):
+    """公开端点（对齐 Node optionalAuth）：讲师 token 仅见自己的 + 平台课程，其余全量。"""
     q = db.query(Course)
-    if user.role == "讲师":
+    if user is not None and user.role == "讲师":
         q = q.filter((Course.author_id == user.id) | (Course.author_id.is_(None)))
     rows = q.order_by(Course.id).all()
     return {"ok": True, "courses": [_serialize(c) for c in rows]}

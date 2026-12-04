@@ -1,6 +1,6 @@
 # 学研汇 · 在线学习平台 AI 助手 — API 文档
 
-> **版本**：V1.0
+> **版本**：V1.1（V1.0 → V1.1：前后端联调后 Python 路由挂载 `/api` 前缀、消除 2 处响应差异，详见 §8）
 > **日期**：2026-12-04
 > **依据**：`docs/prd/PROJECT_PRD_V2.md`（V2.1）+ 两个后端的实际实现（Node `backend/` 与 Python `src/rbac/`）+ `docs/test/backend/*.md` 测试报告
 > **规范**：遵循 OpenAPI（Swagger）风格组织 — Info / Servers / Security / Tags / Paths / Components Schemas
@@ -15,9 +15,9 @@
 | 后端 | 技术栈 | 端口 | 路径前缀 | 覆盖范围 |
 |---|---|---|---|---|
 | **主后端（Node）** | Express + SSE | `3001` | `/api/*` | 全部端点（含 SSE 流式对话），前端 Vite 代理指向此服务 |
-| **RBAC 模块（Python）** | FastAPI + SQLAlchemy | `8000` | 无前缀（根路径） | 认证 / 用户 / 课程 / 知识库 / 审核 / 会话（无 SSE） |
+| **RBAC 模块（Python）** | FastAPI + SQLAlchemy | `8000` | `/api/*`（联调后与 Node 对齐） | 认证 / 用户 / 课程 / 知识库 / 审核 / 会话（无 SSE） |
 
-迁移策略：前端按模块逐步从 Node 切到 Python；两后端错误体、鉴权头、数据模型字段（camelCase）保持兼容。
+迁移策略：前端按模块逐步从 Node 切到 Python —— **两后端路径完全一致（`/api/*`）**，切换仅需把 Vite 代理目标从 `:3001` 改为 `:8000`（除 SSE 外）；错误体、鉴权头、数据模型字段（camelCase）保持兼容。
 
 ## 2. Servers（基础地址）
 
@@ -159,7 +159,7 @@ Python 模块的 schema 校验失败（FastAPI 默认 422）已由全局异常�
 
 #### `GET /health`
 
-| | [N] `GET /api/health` | [P] `GET /health` |
+| | [N] `GET /api/health` | [P] `GET /api/health`（`/health` 别名保留，裸端口探活用） |
 |---|---|---|
 | 权限 | 公开 | 公开 |
 | 响应 | `{ok:true, dify:bool}`（Dify 是否已配置） | `{ok:true, rbac:true}` |
@@ -174,7 +174,7 @@ Python 模块的 schema 校验失败（FastAPI 默认 422）已由全局异常�
 |---|---|
 | 权限 | 公开 |
 | [N] | `POST /api/auth/login` |
-| [P] | `POST /auth/login` |
+| [P] | `POST /api/auth/login` |
 
 **请求体**（三种模式二选一）：
 
@@ -251,7 +251,7 @@ Python 模块的 schema 校验失败（FastAPI 默认 422）已由全局异常�
 | | 说明 |
 |---|---|
 | [N] 权限 | **公开**（optionalAuth：讲师 token → 仅自己的 + 平台课程；其余全量） |
-| [P] 权限 | **需登录**（讲师 → 仅自己的 + 平台课程；管理员全量；学员全量）⚠️ 两后端差异，见 §8 自审 #1 |
+| [P] 权限 | **公开**（V1.1 联调对齐：讲师 token → 仅自己的 + 平台课程；其余全量） |
 | 响应 200 | `{ ok:true, courses: [Course] }` |
 
 #### `POST /courses` — 创建课程
@@ -292,7 +292,7 @@ Python 模块的 schema 校验失败（FastAPI 默认 422）已由全局异常�
 | | 说明 |
 |---|---|
 | 权限 | 公开（optionalAuth）：讲师 → 仅自己的；学员 → 空数组；匿名 / 管理员 → 全量 |
-| 响应 200 | `{ ok:true, difyConfigured: bool, bases: [KnowledgeBase] }`（[N] 含 difyConfigured；[P] 仅 `bases`） |
+| 响应 200 | `{ ok:true, difyConfigured: bool, bases: [KnowledgeBase] }`（[P] V1.1 起同样返回 `difyConfigured: false`） |
 
 #### `POST /kb` — 创建知识库（讲师/管理员）
 
@@ -363,7 +363,7 @@ Python 模块的 schema 校验失败（FastAPI 默认 422）已由全局异常�
 
 AI 回复中的 `::course:N::` 占位符由前端 `MessageItem.vue` 渲染为课程卡片。
 
-#### 会话管理（仅 [P]，§3.2.4 权限矩阵）
+#### 会话管理（仅 [P]，§3.2.4 权限矩阵；实际路径带 `/api` 前缀，如 `GET /api/sessions`）
 
 | 端点 | 权限 | 说明 |
 |---|---|---|
@@ -387,7 +387,7 @@ AI 回复中的 `::course:N::` 占位符由前端 `MessageItem.vue` 渲染为课
 | GET /auth/me | 401 | ✅ | ✅ | ✅ |
 | GET /users | 401 | 403 | 403 | ✅ |
 | POST /users/:id/role · /disable | 401 | 403 | 403 | ✅ |
-| GET /courses | [N]✅ / [P]401 | ✅ | ✅（过滤） | ✅ |
+| GET /courses | ✅（两后端公开） | ✅ | ✅（过滤） | ✅ |
 | POST /courses | 401 | 403 | ✅（写 authorId） | ✅（平台课程） |
 | POST /courses/:id | 401 | 403 | ✅ 仅自己 | ✅ |
 | POST /courses/:id/flag | 401 | 403 | 403 | ✅ |
@@ -403,13 +403,14 @@ AI 回复中的 `::course:N::` 占位符由前端 `MessageItem.vue` 渲染为课
 
 | # | 检查项 | 结果 |
 |---|---|---|
-| 1 | 两后端行为差异已标注 | ✅ 3 处：GET /courses 鉴权级别（[P] 需登录 vs [N] 公开）、GET /kb 响应体（[P] 无 difyConfigured）、登录 404 兜底策略。⚠️ 建议后续将 [P] GET /courses 改为 optionalAuth 以对齐首页未登录浏览（已列入差异标注） |
+| 1 | 两后端行为差异 | ✅ V1.1 联调后已消除 2 处（GET /courses 鉴权级别、GET /kb difyConfigured）；剩余 1 处：登录 404 兜底策略（[N] 未知手机号兜底首个用户，[P] 严格 404）—— 属设计差异，保留并标注 |
 | 2 | 端点与实现一致 | ✅ Python 端以 `app.openapi()` 导出的 21 条路径逐一核对；`/sessions/all` 因 include_in_schema=False 未列出但实际可用，文档已补充说明 |
 | 3 | 响应/错误体与前端兼容 | ✅ 统一 `{ok,message,unauthorized}` 包裹；Python 全局异常处理器已将 422 归一为 400 |
-| 4 | SSE 协议与 CLAUDE.md 一致 | ✅ status/delta/done/error 四事件 + `::course:N::` 占位符说明 |
+| 4 | SSE 协议与 CLAUDE.md 一致 | ✅ status/delta/done/error 四事件 + `::course:N::` 占位符说明；联调实测事件序列正确（V1.1 修复 Node 18+ `req.on('close')` 语义变更导致的流卡死，见联调报告 #3） |
 | 5 | 权限矩阵与 PRD §3.2 对齐 | ✅ 端点级汇总表与 FR-07 验收标准一致 |
 | 6 | 引用 PRD V3 | ⚠️ `docs/prd/PROJECT_PRD_V3.md` 不存在（仓库仅 V2/V2.1），本文档以 V2 + 实际代码为准；若后续补充 V3 需回归核对 |
+| 7 | 联调回归 | ✅ V1.1 经 Vite 代理全链路 41/41 PASS（Node）+ Python `/api` 对齐 18/18 PASS；pytest 36/36；前端 build 无错误 |
 
 ---
 
-> ⚠️ **本文档为 API 设计产物，请审核后反馈。审核通过后 commit + push 至 `docs/api/`。**
+> ✅ **V1.1 已随前后端联调完成并回归验证。审核通过后 commit + push。**

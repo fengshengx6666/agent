@@ -17,6 +17,9 @@ router.post('/:id/decision', requireAuth, requireRole('管理员'), (req, res) =
     return res.status(400).json({ ok: false, message: '该条目已处理' })
   }
   item.status = req.body?.pass ? '已通过' : '已驳回'
+  item.reviewedBy = req.user.id
+  item.reviewedAt = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  item.reviewNote = req.body?.pass ? null : (req.body?.note || '未通过审核')
   res.json({ ok: true, item })
 })
 

@@ -38,9 +38,10 @@ def list_bases(user: CurrentUser | None = Depends(get_optional_user),
         if user.role == "讲师":
             q = q.filter(KnowledgeBase.owner_id == user.id)
         elif user.role == "学员":
-            return {"ok": True, "bases": []}
+            return {"ok": True, "difyConfigured": False, "bases": []}
     rows = q.order_by(KnowledgeBase.id).all()
-    return {"ok": True, "bases": [_serialize(k) for k in rows]}
+    # difyConfigured：Python 模块尚未接 Dify 真实接口（对齐 Node 响应契约）
+    return {"ok": True, "difyConfigured": False, "bases": [_serialize(k) for k in rows]}
 
 
 @router.post("")

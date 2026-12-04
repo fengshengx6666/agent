@@ -92,7 +92,7 @@ def _seed(Slc):
 
 
 def _login(client, **body) -> str:
-    r = client.post("/auth/login", json=body)
+    r = client.post("/api/auth/login", json=body)
     assert r.status_code == 200, r.text
     return r.json()["token"]
 
@@ -113,7 +113,7 @@ def _auth(token: str):
 
 class TestJWTAuth:
     def test_login_phone_returns_token_and_user(self, client):
-        r = client.post("/auth/login", json={"phone": "13800008888", "code": "123456"})
+        r = client.post("/api/auth/login", json={"phone": "13800008888", "code": "123456"})
         assert r.status_code == 200
         data = r.json()
         assert data["ok"] is True
@@ -122,31 +122,31 @@ class TestJWTAuth:
         assert data["user"]["id"] == 1
 
     def test_login_wrong_code_400(self, client):
-        r = client.post("/auth/login", json={"phone": "13800008888", "code": "000000"})
+        r = client.post("/api/auth/login", json={"phone": "13800008888", "code": "000000"})
         assert r.status_code == 400
         assert r.json()["ok"] is False
 
     def test_disabled_user_login_403(self, client):
-        r = client.post("/auth/login", json={"phone": "13600000000", "code": "123456"})
+        r = client.post("/api/auth/login", json={"phone": "13600000000", "code": "123456"})
         assert r.status_code == 403
         assert "禁用" in r.json()["message"]
 
     def test_me_with_valid_token(self, client):
         tok = _tok(client, "讲师")
-        r = client.get("/auth/me", headers=_auth(tok))
+        r = client.get("/api/auth/me", headers=_auth(tok))
         assert r.status_code == 200
         assert r.json()["user"]["role"] == "讲师"
 
     def test_me_without_token_401(self, client):
-        assert client.get("/auth/me").status_code == 401
+        assert client.get("/api/auth/me").status_code == 401
 
     def test_me_with_tampered_token_401(self, client):
         tok = _tok(client, "学员")
         bad = tok[:-4] + ("AAAA" if not tok.endswith("AAAA") else "BBBB")
-        assert client.get("/auth/me", headers=_auth(bad)).status_code == 401
+        assert client.get("/api/auth/me", headers=_auth(bad)).status_code == 401
 
     def test_login_by_username_any_password(self, client):
-        r = client.post("/auth/login", json={"username": "admin", "password": "anything"})
+        r = client.post("/api/auth/login", json={"username": "admin", "password": "anything"})
         assert r.status_code == 200 and r.json()["user"]["role"] == "管理员"
 
 
@@ -154,26 +154,26 @@ class TestJWTAuth:
 
 class TestAuthMiddleware:
     def test_users_endpoint_requires_admin(self, client):
-        assert client.get("/users").status_code == 401
-        assert client.get("/users", headers=_auth(_tok(client, "学员"))).status_code == 403
-        assert client.get("/users", headers=_auth(_tok(client, "讲师"))).status_code == 403
-        r = client.get("/users", headers=_auth(_tok(client, "管理员")))
+        assert client.get("/api/users").status_code == 401
+        assert client.get("/api/users", headers=_auth(_tok(client, "学员"))).status_code == 403
+        assert client.get("/api/users", headers=_auth(_tok(client, "讲师"))).status_code == 403
+        r = client.get("/api/users", headers=_auth(_tok(client, "管理员")))
         assert r.status_code == 200
         assert len(r.json()["users"]) == 4
 
     def test_review_requires_admin(self, client):
-        assert client.get("/review", headers=_auth(_tok(client, "学员"))).status_code == 403
-        assert client.get("/review", headers=_auth(_tok(client, "管理员"))).status_code == 200
+        assert client.get("/api/review", headers=_auth(_tok(client, "学员"))).status_code == 403
+        assert client.get("/api/review", headers=_auth(_tok(client, "管理员"))).status_code == 200
 
     def test_course_flag_requires_admin(self, client):
-        r = client.post("/courses/1/flag", json={"status": "published"}, headers=_auth(_tok(client, "学员")))
+        r = client.post("/api/courses/1/flag", json={"status": "published"}, headers=_auth(_tok(client, "学员")))
         assert r.status_code == 403
-        r = client.post("/courses/1/flag", json={"status": "published"}, headers=_auth(_tok(client, "管理员")))
+        r = client.post("/api/courses/1/flag", json={"status": "published"}, headers=_auth(_tok(client, "管理员")))
         assert r.status_code == 200
         assert r.json()["course"]["flag"] == "published"
 
     def test_error_body_shape(self, client):
-        r = client.get("/users")
+        r = client.get("/api/users")
         assert r.json() == {"ok": False, "message": "未登录", "unauthorized": True}
 
 
@@ -182,25 +182,25 @@ class TestAuthMiddleware:
 class TestUserManagement:
     def test_admin_changes_role(self, client):
         admin = _tok(client, "管理员")
-        r = client.post("/users/4/role", json={"role": "讲师"}, headers=_auth(admin))
+        r = client.post("/api/users/4/role", json={"role": "讲师"}, headers=_auth(admin))
         assert r.status_code == 200 and r.json()["user"]["role"] == "讲师"
         # 恢复，避免污染后续用例（学员 token 依赖 user1 仍为学员）
-        r2 = client.post("/users/4/role", json={"role": "学员"}, headers=_auth(admin))
+        r2 = client.post("/api/users/4/role", json={"role": "学员"}, headers=_auth(admin))
         assert r2.json()["user"]["role"] == "学员"
 
     def test_admin_cannot_disable_self(self, client):
         admin = _tok(client, "管理员")
-        r = client.post("/users/3/disable", headers=_auth(admin))
+        r = client.post("/api/users/3/disable", headers=_auth(admin))
         assert r.status_code == 400
 
     def test_admin_can_disable_other(self, client):
         admin = _tok(client, "管理员")
-        r = client.post("/users/4/disable", headers=_auth(admin))
+        r = client.post("/api/users/4/disable", headers=_auth(admin))
         assert r.status_code == 200 and r.json()["user"]["disabled"] is False  # 4 已是禁用→启用
 
     def test_invalid_role_rejected(self, client):
         admin = _tok(client, "管理员")
-        r = client.post("/users/1/role", json={"role": "超级管理员"}, headers=_auth(admin))
+        r = client.post("/api/users/1/role", json={"role": "超级管理员"}, headers=_auth(admin))
         assert r.status_code == 400
 
 
@@ -209,7 +209,7 @@ class TestUserManagement:
 class TestInstructorOwnerScoped:
     def test_instructor_creates_course_with_author_id(self, client):
         tok = _tok(client, "讲师")
-        r = client.post("/courses", json={"title": "王老师新课"}, headers=_auth(tok))
+        r = client.post("/api/courses", json={"title": "王老师新课"}, headers=_auth(tok))
         assert r.status_code == 200
         c = r.json()["course"]
         assert c["authorId"] == 2  # 讲师本人 id
@@ -217,64 +217,64 @@ class TestInstructorOwnerScoped:
     def test_instructor_edits_own_course(self, client):
         tok = _tok(client, "讲师")
         # course 2 author_id=2（讲师）
-        r = client.post("/courses/2", json={"title": "改名"}, headers=_auth(tok))
+        r = client.post("/api/courses/2", json={"title": "改名"}, headers=_auth(tok))
         assert r.status_code == 200 and r.json()["course"]["title"] == "改名"
 
     def test_instructor_cannot_edit_others_course_403(self, client):
         tok = _tok(client, "讲师")
-        r = client.post("/courses/1", json={"title": "x"}, headers=_auth(tok))  # course 1 无主
+        r = client.post("/api/courses/1", json={"title": "x"}, headers=_auth(tok))  # course 1 无主
         assert r.status_code == 403
         assert "自己" in r.json()["message"]
 
     def test_admin_bypasses_owner_check(self, client):
         admin = _tok(client, "管理员")
-        r = client.post("/courses/2", json={"title": "管理员改"}, headers=_auth(admin))
+        r = client.post("/api/courses/2", json={"title": "管理员改"}, headers=_auth(admin))
         assert r.status_code == 200
 
     def test_student_cannot_create_course_403(self, client):
         tok = _tok(client, "学员")
-        r = client.post("/courses", json={"title": "x"}, headers=_auth(tok))
+        r = client.post("/api/courses", json={"title": "x"}, headers=_auth(tok))
         assert r.status_code == 403
 
     def test_admin_creates_platform_course_null_author(self, client):
         admin = _tok(client, "管理员")
-        r = client.post("/courses", json={"title": "平台课"}, headers=_auth(admin))
+        r = client.post("/api/courses", json={"title": "平台课"}, headers=_auth(admin))
         assert r.json()["course"]["authorId"] is None
 
     def test_instructor_kb_scope(self, client):
         tok = _tok(client, "讲师")
-        r = client.get("/kb", headers=_auth(tok))
+        r = client.get("/api/kb", headers=_auth(tok))
         bases = r.json()["bases"]
         assert all(b["ownerId"] == 2 for b in bases)
 
     def test_student_kb_list_empty(self, client):
-        r = client.get("/kb", headers=_auth(_tok(client, "学员")))
+        r = client.get("/api/kb", headers=_auth(_tok(client, "学员")))
         assert r.json()["bases"] == []
 
     def test_anonymous_kb_list_full(self, client):
         """离线演示兜底：无 token 返回全量。"""
-        assert len(client.get("/kb").json()["bases"]) == 2
+        assert len(client.get("/api/kb").json()["bases"]) == 2
 
     def test_instructor_creates_kb_with_owner(self, client):
         tok = _tok(client, "讲师")
-        r = client.post("/kb", json={"name": "王的知识库"}, headers=_auth(tok))
+        r = client.post("/api/kb", json={"name": "王的知识库"}, headers=_auth(tok))
         assert r.json()["kb"]["ownerId"] == 2
 
     def test_instructor_cannot_sync_others_kb_403(self, client):
         tok = _tok(client, "讲师")
-        r = client.post("/kb/2/sync", headers=_auth(tok))  # kb 2 owner_id=null
+        r = client.post("/api/kb/2/sync", headers=_auth(tok))  # kb 2 owner_id=null
         assert r.status_code == 403
 
     def test_admin_syncs_any_kb(self, client):
         admin = _tok(client, "管理员")
-        r = client.post("/kb/2/sync", headers=_auth(admin))
+        r = client.post("/api/kb/2/sync", headers=_auth(admin))
         assert r.status_code == 200
 
     def test_course_list_filtered_for_lecturer(self, client):
         tok = _tok(client, "讲师")
-        titles = [c["title"] for c in client.get("/courses", headers=_auth(tok)).json()["courses"]]
+        titles = [c["title"] for c in client.get("/api/courses", headers=_auth(tok)).json()["courses"]]
         assert "React 18" in titles  # 平台课程可见
-        assert len(client.get("/courses", headers=_auth(_tok(client, "管理员"))).json()["courses"]) >= 2
+        assert len(client.get("/api/courses", headers=_auth(_tok(client, "管理员"))).json()["courses"]) >= 2
 
 
 # ============ AI 会话（§3.2.4）============
@@ -282,49 +282,62 @@ class TestInstructorOwnerScoped:
 class TestChatSessions:
     def test_session_owner_and_message_flow(self, client):
         stu = _tok(client, "学员")
-        s = client.post("/sessions", json={"title": "t"}, headers=_auth(stu)).json()["session"]
+        s = client.post("/api/sessions", json={"title": "t"}, headers=_auth(stu)).json()["session"]
         m = client.post(
-            f"/sessions/{s['id']}/messages",
+            f"/api/sessions/{s['id']}/messages",
             json={"role": "assistant", "content": "::course:1::", "course_refs": [1]},
             headers=_auth(stu),
         ).json()["message"]
         assert m["courseRefs"] == [1]
-        msgs = client.get(f"/sessions/{s['id']}/messages", headers=_auth(stu)).json()["messages"]
+        msgs = client.get(f"/api/sessions/{s['id']}/messages", headers=_auth(stu)).json()["messages"]
         assert len(msgs) == 1
 
     def test_soft_delete_hides_session(self, client):
         stu = _tok(client, "学员")
-        s = client.post("/sessions", json={}, headers=_auth(stu)).json()["session"]
-        assert client.delete(f"/sessions/{s['id']}", headers=_auth(stu)).status_code == 200
-        remaining = client.get("/sessions", headers=_auth(stu)).json()["sessions"]
+        s = client.post("/api/sessions", json={}, headers=_auth(stu)).json()["session"]
+        assert client.delete(f"/api/sessions/{s['id']}", headers=_auth(stu)).status_code == 200
+        remaining = client.get("/api/sessions", headers=_auth(stu)).json()["sessions"]
         assert s["id"] not in [x["id"] for x in remaining]
 
     def test_admin_audit_sees_all_users(self, client):
         stu = _tok(client, "学员")
         admin = _tok(client, "管理员")
-        client.post("/sessions", json={"title": "stu-s"}, headers=_auth(stu))
-        r = client.get("/sessions/all", headers=_auth(admin))
+        client.post("/api/sessions", json={"title": "stu-s"}, headers=_auth(stu))
+        r = client.get("/api/sessions/all", headers=_auth(admin))
         assert r.status_code == 200 and len(r.json()["sessions"]) >= 1
-        assert client.get("/sessions/all", headers=_auth(stu)).status_code == 403
+        assert client.get("/api/sessions/all", headers=_auth(stu)).status_code == 403
 
     def test_user_cannot_access_other_user_session(self, client):
         stu = _tok(client, "学员")
         tea = _tok(client, "讲师")
-        s = client.post("/sessions", json={}, headers=_auth(stu)).json()["session"]
-        assert client.get(f"/sessions/{s['id']}/messages", headers=_auth(tea)).status_code == 403
+        s = client.post("/api/sessions", json={}, headers=_auth(stu)).json()["session"]
+        assert client.get(f"/api/sessions/{s['id']}/messages", headers=_auth(tea)).status_code == 403
 
 
 # ============ 回归（NFR-05）============
 
 class TestRegression:
     def test_health(self, client):
+        assert client.get("/api/health").json() == {"ok": True, "rbac": True}
+        # /health 别名保留（裸端口探活）
         assert client.get("/health").json() == {"ok": True, "rbac": True}
+
+    def test_anonymous_courses_public(self, client):
+        """联调对齐：匿名 GET /courses 公开（与 Node optionalAuth 一致，首页未登录可浏览）"""
+        r = client.get("/api/courses")
+        assert r.status_code == 200
+        assert len(r.json()["courses"]) >= 2
+
+    def test_kb_list_contract_with_dify_flag(self, client):
+        """联调对齐：GET /kb 响应含 difyConfigured 字段（与 Node 契约一致）"""
+        r = client.get("/api/kb")
+        assert r.status_code == 200 and r.json()["difyConfigured"] is False
 
     def test_review_decision_flow(self, client):
         admin = _tok(client, "管理员")
-        r = client.post("/review/1/decision", json={"pass": True, "note": None}, headers=_auth(admin))
+        r = client.post("/api/review/1/decision", json={"pass": True, "note": None}, headers=_auth(admin))
         assert r.status_code == 200
         item = r.json()["item"]
         assert item["status"] == "已通过" and item["reviewedBy"] == 3
         # 重复处理 → 400
-        assert client.post("/review/1/decision", json={"pass": True}, headers=_auth(admin)).status_code == 400
+        assert client.post("/api/review/1/decision", json={"pass": True}, headers=_auth(admin)).status_code == 400

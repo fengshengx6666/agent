@@ -39,6 +39,7 @@ def seed() -> None:
                 User(id=5, nickname="微信用户", wechat_openid="demo-openid",
                       role="学员", disabled=0, created_at=datetime(2026, 12, 1, 8, 12)),
             ])
+            db.flush()  # FK 立即约束：父表先落（无 relationship，UOW 不做跨表排序）
 
         if db.query(Course).count() == 0:
             db.add_all([
@@ -58,6 +59,7 @@ def seed() -> None:
                        category="后端", emoji="🗄️", progress=12, lessons=28, level="中级",
                        price=129, free=False, author_id=None, flag="offline"),
             ])
+            db.flush()
 
         if db.query(KnowledgeBase).count() == 0:
             db.add_all([
@@ -70,6 +72,7 @@ def seed() -> None:
                 KnowledgeBase(id=4, name="AI 应用知识库", dify_id="kb_ai_004", owner_id=None,
                               doc_count=34, status="草稿"),
             ])
+            db.flush()
 
         if db.query(ReviewItem).count() == 0:
             db.add_all([
@@ -85,6 +88,7 @@ def seed() -> None:
                            reviewed_at=datetime(2026, 12, 1, 12),
                            review_note="含引流外链，违反社区规范"),
             ])
+            db.flush()
 
         if db.query(ChatSession).count() == 0:
             s = ChatSession(id=1, user_id=1, title="React 学习路线咨询",
