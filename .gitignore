@@ -4,3 +4,9 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+# Python / RBAC module
+__pycache__/
+.pytest_cache/
+src/data/
+src/*.db
+src/tests/*.db
